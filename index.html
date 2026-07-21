@@ -322,6 +322,9 @@
 
   <!-- SCRIPT LOGIC FRONTEND -->
   <script>
+    // URL Deployment Google Apps Script Anda (WAJIB DIISI JIKA DEPLOY DI VERCEL)
+    var GAS_API_URL = "ISI_DENGAN_URL_DEPLOYMENT_GOOGLE_APPS_SCRIPT_ANDA";
+
     // GLOBAL STATES
     var currentPage = 1;
     var currentCategory = "All";
@@ -334,6 +337,45 @@
     var currentAdminOrders = [];
     var currentAdminFilter = "All";
 
+    // UNIVERSAL BACKEND RUNNER (Support Google Apps Script + Vercel)
+    function callBackend(funcName, onSuccess, onError, params) {
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        var runner = google.script.run
+          .withSuccessHandler(onSuccess)
+          .withFailureHandler(onError || function(err) { alert("Error: " + err.message); });
+        
+        if (params && params.length > 0) {
+          runner[funcName].apply(runner, params);
+        } else {
+          runner[funcName]();
+        }
+      } else {
+        // Mode Vercel / External Website
+        if (!GAS_API_URL || GAS_API_URL.indexOf("http") !== 0) {
+          console.warn("GAS_API_URL belum disetting. Menjalankan fallback dummy.");
+        }
+
+        fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ funcName: funcName, params: params || [] })
+        })
+        .then(function(res) { return res.json(); })
+        .then(function(res) {
+          if (res.status === 'success') {
+            onSuccess(res.data);
+          } else {
+            if (onError) onError(res);
+            else alert("Error Server: " + res.message);
+          }
+        })
+        .catch(function(err) {
+          if (onError) onError(err);
+          else alert("Gagal terhubung ke Database Google Sheets!");
+        });
+      }
+    }
+
     // AUTO-THEME DETECTION SYSTEM
     function initThemeSystem() {
       var savedTheme = localStorage.getItem("saypedia_theme");
@@ -341,12 +383,10 @@
       if (savedTheme) {
         applyTheme(savedTheme === "light");
       } else {
-        // Deteksi Pengaturan Sistem Bawaan HP / Laptop
         var prefersLight = window.matchMedia("(prefers-color-scheme: light)").matches;
         applyTheme(prefersLight);
       }
 
-      // Deteksi jika pengguna mengubah tema HP/Laptop secara realtime
       window.matchMedia("(prefers-color-scheme: light)").addEventListener("change", function(e) {
         if (!localStorage.getItem("saypedia_theme")) {
           applyTheme(e.matches);
@@ -377,33 +417,6 @@
       initThemeSystem();
       loadProducts();
     });
-
-    // SAFE GOOGLE APPS SCRIPT RUNNER
-    function callBackend(funcName, onSuccess, onError, params) {
-      if (typeof google !== 'undefined' && google.script && google.script.run) {
-        var runner = google.script.run
-          .withSuccessHandler(onSuccess)
-          .withFailureHandler(onError || function(err) { alert("Error: " + err.message); });
-        
-        if (params && params.length > 0) {
-          runner[funcName].apply(runner, params);
-        } else {
-          runner[funcName]();
-        }
-      } else {
-        console.warn("Gemini Canvas / Local Mode: Running mockup fallback.");
-        if (funcName === 'getProductsPaged') {
-          onSuccess({
-            items: [
-              { id: 'PRD-001', nama: 'Netflix Premium 1 Bulan', kategori: 'Digital', harga: 35000, stok: 50, deskripsi: '4K UHD Ultra HD', img: 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?w=500&q=80' },
-              { id: 'PRD-002', nama: 'Spotify Family Head 1 Year', kategori: 'Digital', harga: 120000, stok: 20, deskripsi: 'Full Garansi', img: 'https://images.unsplash.com/photo-1614680376593-902f749f705c?w=500&q=80' }
-            ],
-            totalPages: 1,
-            currentPage: 1
-          });
-        }
-      }
-    }
 
     // VIEW SWITCHER
     function switchTab(tab) {
