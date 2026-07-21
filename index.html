@@ -322,9 +322,6 @@
 
   <!-- SCRIPT LOGIC FRONTEND -->
   <script>
-    // URL Deployment Google Apps Script Anda (GANTI DENAN URL DARI DEPLOYMENT GAS ANDA)
-    var GAS_API_URL = "https://script.google.com/macros/s/AKfycbx.../exec";
-
     // GLOBAL STATES
     var currentPage = 1;
     var currentCategory = "All";
@@ -350,12 +347,10 @@
           runner[funcName]();
         }
       } else {
-        if (!GAS_API_URL || GAS_API_URL.indexOf("http") !== 0) {
-          alert("Error: URL Google Apps Script (GAS_API_URL) belum diisi dengan benar di index.html!");
-          return;
-        }
+        // Otomatis mengambil URL deployment tempat aplikasi dijalankan saat ini
+        var currentGasUrl = window.location.href.split('?')[0].split('#')[0];
 
-        fetch(GAS_API_URL, {
+        fetch(currentGasUrl, {
           method: 'POST',
           mode: 'cors',
           redirect: 'follow',
@@ -374,7 +369,7 @@
         .catch(function(err) {
           console.error("Fetch Error:", err);
           if (onError) onError(err);
-          else alert("Gagal terhubung ke Database Google Sheets! Pastikan URL Web App sudah disetting 'Anyone'.");
+          else alert("Gagal terhubung ke Database Google Sheets! Pastikan pengaksesan diatur ke 'Anyone'.");
         });
       }
     }
